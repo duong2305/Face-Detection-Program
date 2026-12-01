@@ -18,14 +18,45 @@ def identify(engine: FaceEngine, db: FaceDatabase, image):
         yield face, name, score
 
 
-def annotate(engine, db, image, user: str | None = None):
+def annotate(engine, db, image, allowed=None):
     """Draw boxes on `image`; returns [(face, name or None, score)].
-    With `user`, only that person counts as a match (green)."""
+    `allowed(name) -> bool` decides who is drawn green (default: anyone known)."""
     results = list(identify(engine, db, image))
     for face, name, score in results:
-        good = name is not None and (user is None or name == user)
+        good = name is not None and (allowed is None or allowed(name))
         draw_face(image, face, f"{name or 'Unknown'}  {score:.0%}", GREEN if good else RED)
     return results
+
+
+class Verification:
+    """Feed camera frames in; succeeds once an allowed person is recognized in
+    `required` consecutive frames. Shared by the CLI, the app and the watcher."""
+
+    def __init__(self, engine, db, allowed_users=None, required: int | None = None):
+        self.engine, self.db = engine, db
+        self.allowed_users = {u.casefold() for u in (allowed_users or ())}
+        self.required = required or config.VERIFY_FRAMES
+        self.streak_name: str | None = None
+        self.streak = 0
+        self.last_results = []
+
+    def is_allowed(self, name) -> bool:
+        return bool(name) and (not self.allowed_users or name.casefold() in self.allowed_users)
+
+    def process(self, frame, draw=True) -> str | None:
+        """Returns the verified name once the streak is long enough, else None."""
+        if draw:
+            results = annotate(self.engine, self.db, frame, self.is_allowed)
+        else:
+            results = list(identify(self.engine, self.db, frame))
+        self.last_results = results
+        hits = [n for _, n, _ in results if self.is_allowed(n)]
+        name = hits[0] if hits else None
+        if name and name == self.streak_name:
+            self.streak += 1
+        else:
+            self.streak_name, self.streak = name, (1 if name else 0)
+        return self.streak_name if self.streak >= self.required else None
 
 
 def recognize_camera(engine: FaceEngine, db: FaceDatabase):
@@ -67,35 +98,31 @@ def recognize_photo(engine: FaceEngine, db: FaceDatabase, path):
 def verify(engine: FaceEngine, db: FaceDatabase, user: str | None = None,
            timeout: float | None = None, required_frames: int | None = None,
            show: bool = True) -> str | None:
-    """Watch the camera until a known face is seen for `required_frames`
-    consecutive frames. Returns the person's name, or None on timeout/cancel.
-    If `user` is given, only that person is accepted.
-
-    This is the hook for future Windows integration (e.g. "open app X only
-    if verify(user='me') succeeds").
+    """Command-line face check (OpenCV window). Watch the camera until a known
+    face is seen for `required_frames` consecutive frames. Returns the
+    person's name, or None on timeout/cancel. If `user` is given, only that
+    person is accepted. (The tray watcher uses `Verification` with a Qt popup.)
     """
     if not db.people:
         return None
     timeout = config.VERIFY_TIMEOUT if timeout is None else timeout
-    required_frames = required_frames or config.VERIFY_FRAMES
+    check = Verification(engine, db, [user] if user else None, required_frames)
     win = "Verifying...  (Esc to cancel)"
+    camera_deadline = time.time() + config.CAMERA_START_TIMEOUT
     cap = open_camera()
-    streak_name, streak = None, 0
-    deadline = time.time() + timeout
+    deadline = None                       # counts from the first picture, not from opening
     try:
-        while time.time() < deadline:
+        while deadline is None or time.time() < deadline:
             ok, frame = read_frame(cap)
             if not ok:
+                if deadline is None and time.time() < camera_deadline:
+                    time.sleep(0.05)      # camera still warming up
+                    continue
                 break
-            results = annotate(engine, db, frame, user) if show else list(identify(engine, db, frame))
-            hits = [n for _, n, _ in results if n and (user is None or n == user)]
-            name = hits[0] if hits else None
-            if name and name == streak_name:
-                streak += 1
-            else:
-                streak_name, streak = name, (1 if name else 0)
-            if streak >= required_frames:
-                return streak_name
+            if deadline is None:
+                deadline = time.time() + timeout
+            if who := check.process(frame, draw=show):
+                return who
             if show:
                 cv2.imshow(win, frame)
                 if cv2.waitKey(1) & 0xFF == 27 or window_closed(win):
