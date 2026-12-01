@@ -35,9 +35,13 @@ MIRROR_CAMERA = True       # show the camera like a mirror
 LIVE_SAMPLES = 20          # samples captured during live training
 CAPTURE_INTERVAL = 0.35    # seconds between live samples
 
-# verify(): consecutive matching frames required before accepting a user.
+# Face checks (App Lock, "Verify to edit", main.py verify):
+# consecutive matching frames required, and how long to look for a match.
+# The timeout only starts counting once the camera delivers its first picture.
 VERIFY_FRAMES = 5
-VERIFY_TIMEOUT = 10.0
+VERIFY_TIMEOUT = 20.0
+# How long to wait for the camera to start before giving up (not user-editable).
+CAMERA_START_TIMEOUT = 15.0
 
 # Large photos are shrunk to this longest side before detection (speed).
 MAX_IMAGE_SIDE = 1280

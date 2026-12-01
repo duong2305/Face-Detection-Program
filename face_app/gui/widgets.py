@@ -212,6 +212,8 @@ class ToggleSwitch(QCheckBox):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not self.isEnabled():
+            p.setOpacity(0.35)
         track = QRectF(1, 3, 42, 22)
         off, on = QColor("#2c3443"), QColor(theme.ACCENT)
         color = QColor(

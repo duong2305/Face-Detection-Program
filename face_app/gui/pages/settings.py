@@ -102,17 +102,18 @@ class SettingsPage(Page):
         col.addWidget(cam)
 
         ver = SettingsSection("Verification",
-                              "Used by “python main.py verify”: the building block for opening "
-                              "Windows apps with your face.")
+                              "Used by App Lock (pythonw app.py --watch) and “python main.py verify”. "
+                              "Protected apps are listed in data/watcher.toml.")
         self.frames = QSpinBox()
         self.frames.setRange(1, 60)
         self.frames.setFixedWidth(100)
         ver.add_row("Frames required", "Consecutive matching frames before someone is verified.", self.frames)
         self.timeout = QDoubleSpinBox()
-        self.timeout.setRange(2, 120)
+        self.timeout.setRange(5, 120)
         self.timeout.setSuffix(" s")
         self.timeout.setFixedWidth(100)
-        ver.add_row("Timeout", "Give up after this long.", self.timeout)
+        ver.add_row("Time to verify", "How long to look for your face. Counts from when the "
+                    "camera picture appears, so camera start-up time isn't included.", self.timeout)
         col.addWidget(ver)
 
         storage = SettingsSection("Storage", "Face data is stored only on this computer.")

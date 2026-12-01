@@ -10,7 +10,8 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, 
 from ..database import FaceDatabase
 from ..engine import FaceEngine, ensure_models, models_present
 from . import theme
-from .pages import AppContext, HomePage, PeoplePage, RecognizePage, SettingsPage, TrainPage
+from .pages import (AppContext, AppLockPage, HomePage, PeoplePage, RecognizePage,
+                    SettingsPage, TrainPage)
 from .theme import Glyph, glyph_icon
 from .widgets import label
 from .workers import TaskWorker
@@ -23,6 +24,7 @@ NAV = [  # key, label, glyph, page class
     ("recognize", "Recognize", Glyph.VIDEO, RecognizePage),
     ("train", "Train", Glyph.CAMERA, TrainPage),
     ("people", "People", Glyph.PEOPLE, PeoplePage),
+    ("applock", "App Lock", Glyph.LOCK, AppLockPage),
     ("settings", "Settings", Glyph.SETTINGS, SettingsPage),
 ]
 

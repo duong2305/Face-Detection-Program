@@ -40,6 +40,12 @@ class Glyph:
     CANCEL = 0xE711
     SHIELD = 0xEA18
     INFO = 0xE946
+    LOCK = 0xE72E
+    UNLOCK = 0xE785
+    APPS = 0xE71D
+    SEARCH = 0xE721
+    POWER = 0xE7E8
+    HISTORY = 0xE81C
 
 
 def _icon_family():
@@ -133,13 +139,21 @@ def _arrow_styles() -> str:
     folder = Path(tempfile.gettempdir()) / "face_app_ui"
     folder.mkdir(exist_ok=True)
     files = {}
-    for name, code in (("up", 0xE70E), ("down", 0xE70D)):
+    for name, code, color in (("up", 0xE70E, MUTED), ("down", 0xE70D, MUTED), ("check", 0xE73E, "white")):
         for scale, suffix in ((1, ""), (2, "@2x")):
-            pm = glyph_pixmap(code, MUTED, 10, scale)
+            pm = glyph_pixmap(code, color, 10, scale)
             pm.setDevicePixelRatio(1)
             pm.save(str(folder / f"{name}{suffix}.png"))
         files[name] = (folder / f"{name}.png").as_posix()
     return f"""
+QCheckBox {{ spacing: 8px; }}
+QCheckBox::indicator, QListWidget::indicator {{
+    width: 16px; height: 16px; border-radius: 4px; border: 1px solid #3a4355; background: {SURFACE_2}; }}
+QCheckBox::indicator:hover, QListWidget::indicator:hover {{ border-color: {ACCENT}; }}
+QCheckBox::indicator:checked, QListWidget::indicator:checked {{
+    background: {ACCENT}; border-color: {ACCENT}; image: url({files['check']}); }}
+QCheckBox::indicator:disabled, QListWidget::indicator:disabled {{ background: #232a36; border-color: #2c3443; }}
+QCheckBox::indicator:checked:disabled, QListWidget::indicator:checked:disabled {{ background: #2a3550; }}
 QSpinBox, QDoubleSpinBox {{ padding-right: 26px; }}
 QSpinBox::up-button, QDoubleSpinBox::up-button {{
     subcontrol-origin: border; subcontrol-position: top right;
@@ -209,6 +223,8 @@ QPushButton#NavButton:checked {{ background: {SELECTED}; color: {TEXT}; font-wei
 QLabel#H1 {{ font-size: 19pt; font-weight: 600; }}
 QLabel#H2 {{ font-size: 12pt; font-weight: 600; }}
 QLabel#Muted {{ color: {MUTED}; }}
+QLabel:disabled {{ color: #59627a; }}
+QLabel#Muted:disabled {{ color: #454d5f; }}
 QLabel#StatValue {{ font-size: 22pt; font-weight: 600; }}
 QLabel#BigCount {{ font-size: 26pt; font-weight: 600; }}
 
@@ -287,4 +303,13 @@ QStatusBar::item {{ border: none; }}
 QStatusBar QLabel {{ color: {MUTED}; padding: 0 8px; }}
 
 QMessageBox, QDialog, QProgressDialog {{ background: {SURFACE}; }}
+
+QPlainTextEdit#Log {{
+    background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 10px; padding: 8px;
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 9pt; color: {MUTED};
+}}
+QFrame#AppRow {{ background: transparent; border-radius: 10px; }}
+QFrame#AppRow:hover {{ background: {SURFACE_2}; }}
+QFrame#Banner {{ background: #1c2a4a; border: 1px solid #2c4a8a; border-radius: 14px; }}
+QFrame#ErrorBanner {{ background: #3a1d1d; border: 1px solid #5b2a2a; border-radius: 14px; }}
 """
