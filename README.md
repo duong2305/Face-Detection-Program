@@ -4,25 +4,44 @@ This is a Face Detection Program. You can train the model with live camera or wi
 ## Setup
 ```
 pip install -r requirements.txt
-python main.py
+python app.py
 ```
 The two model files (~38 MB) download into `models/` on first run.
 
-## Menu
-1. **Train from photos**: pick one or more photos (or a folder) of a person.
-2. **Train live with the camera**: captures 20 samples while you slowly move your head.
-3. **Recognize with the camera**: live boxes with name and similarity score.
-4. **Recognize in a photo**
-5. **List / delete people**
+## Desktop app (`python app.py`)
+- **Home**: stats and quick actions.
+- **Recognize**: live camera with names and match scores, or check a single photo.
+- **Train**: type or pick a person, then either
+  - **Live camera**: captures 20 samples while you slowly move your head, or
+  - **From photos**: drag and drop photos or a folder, then press *Train*.
+- **People**: everyone enrolled, with an avatar. Add samples, open their folder, or delete them.
+- **Settings**: match threshold, detection confidence, camera, verification options.
+  Saved to `data/settings.json`.
 
 Training more than once for the same name adds samples. Mixing photo and live
 samples, and different lighting or glasses, improves accuracy.
 
+## Command line (`python main.py`)
+The original text menu is still available, with the same features.
+
 ## How it works
 - **YuNet** finds faces. **SFace** turns each face into a 128-number fingerprint.
 - "Training" saves those fingerprints in `data/faces/<name>/`. No slow model training is needed.
-- A face matches a person when the cosine similarity is at least `MATCH_THRESHOLD`
-  (see `face_app/config.py`). Raise it to make matching stricter.
+- A face matches a person when the cosine similarity is at least the match threshold
+  (Settings page, or `face_app/config.py`). Raise it to make matching stricter.
+
+## Project layout
+```
+app.py                 desktop app entry point
+main.py                command-line menu + `verify` command
+face_app/
+  engine.py            face detection + embeddings (OpenCV YuNet / SFace)
+  database.py          stores people in data/faces/
+  enroll.py            training from photos / camera
+  recognize.py         recognition + verify()
+  config.py            settings (defaults + data/settings.json)
+  gui/                 PySide6 desktop app (theme, widgets, workers, pages/)
+```
 
 ## For later: Windows integration
 `python main.py verify --user "YourName"` exits with code **0** if it sees you

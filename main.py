@@ -97,7 +97,7 @@ def main():
     sub = parser.add_subparsers(dest="cmd")
     v = sub.add_parser("verify", help="Exit 0 if a known face is seen")
     v.add_argument("--user", help="Only accept this person")
-    v.add_argument("--timeout", type=float, default=10.0)
+    v.add_argument("--timeout", type=float, help="Seconds to wait (default from settings)")
     v.add_argument("--no-window", action="store_true", help="Don't show the camera window")
     args = parser.parse_args()
 

@@ -1,2 +1,3 @@
 opencv-python>=4.8
 numpy
+PySide6>=6.6
