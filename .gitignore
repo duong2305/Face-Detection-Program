@@ -1,0 +1,21 @@
+# Personal biometric data - never commit
+data/
+
+# Model files (~38 MB) are downloaded automatically on first run
+models/
+*.part
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets / local settings
+.env
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
