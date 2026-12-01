@@ -1,6 +1,5 @@
-# Face Recognition
-
-Train on your face (from photos or live from the camera), then recognize it.
+# Face-Detection-Program
+This is a Face Detection Program. You can train the model with live camera or with existing photos.
 
 ## Setup
 ```
