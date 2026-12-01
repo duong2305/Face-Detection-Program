@@ -6,7 +6,9 @@ import cv2
 from . import config
 from .database import FaceDatabase
 from .engine import FaceEngine, draw_face
-from .utils import imread, open_camera, shrink, window_closed
+from .utils import imread, open_camera, read_frame, shrink, window_closed
+
+GREEN, RED = (94, 197, 34), (68, 68, 239)  # BGR
 
 
 def identify(engine: FaceEngine, db: FaceDatabase, image):
@@ -16,13 +18,13 @@ def identify(engine: FaceEngine, db: FaceDatabase, image):
         yield face, name, score
 
 
-def annotate(engine, db, image):
+def annotate(engine, db, image, user: str | None = None):
+    """Draw boxes on `image`; returns [(face, name or None, score)].
+    With `user`, only that person counts as a match (green)."""
     results = list(identify(engine, db, image))
     for face, name, score in results:
-        if name:
-            draw_face(image, face, f"{name} {score:.2f}", (0, 170, 0))
-        else:
-            draw_face(image, face, f"Unknown {score:.2f}", (0, 0, 220))
+        good = name is not None and (user is None or name == user)
+        draw_face(image, face, f"{name or 'Unknown'}  {score:.0%}", GREEN if good else RED)
     return results
 
 
@@ -31,7 +33,7 @@ def recognize_camera(engine: FaceEngine, db: FaceDatabase):
     cap = open_camera()
     try:
         while True:
-            ok, frame = cap.read()
+            ok, frame = read_frame(cap)
             if not ok:
                 print("Camera stopped sending frames.")
                 break
@@ -63,8 +65,7 @@ def recognize_photo(engine: FaceEngine, db: FaceDatabase, path):
 
 
 def verify(engine: FaceEngine, db: FaceDatabase, user: str | None = None,
-           timeout: float = config.VERIFY_TIMEOUT,
-           required_frames: int = config.VERIFY_FRAMES,
+           timeout: float | None = None, required_frames: int | None = None,
            show: bool = True) -> str | None:
     """Watch the camera until a known face is seen for `required_frames`
     consecutive frames. Returns the person's name, or None on timeout/cancel.
@@ -75,16 +76,18 @@ def verify(engine: FaceEngine, db: FaceDatabase, user: str | None = None,
     """
     if not db.people:
         return None
+    timeout = config.VERIFY_TIMEOUT if timeout is None else timeout
+    required_frames = required_frames or config.VERIFY_FRAMES
     win = "Verifying...  (Esc to cancel)"
     cap = open_camera()
     streak_name, streak = None, 0
     deadline = time.time() + timeout
     try:
         while time.time() < deadline:
-            ok, frame = cap.read()
+            ok, frame = read_frame(cap)
             if not ok:
                 break
-            results = list(identify(engine, db, frame))
+            results = annotate(engine, db, frame, user) if show else list(identify(engine, db, frame))
             hits = [n for _, n, _ in results if n and (user is None or n == user)]
             name = hits[0] if hits else None
             if name and name == streak_name:
@@ -94,10 +97,6 @@ def verify(engine: FaceEngine, db: FaceDatabase, user: str | None = None,
             if streak >= required_frames:
                 return streak_name
             if show:
-                for face, n, s in results:
-                    ok_face = n and (user is None or n == user)
-                    draw_face(frame, face, f"{n or 'Unknown'} {s:.2f}",
-                              (0, 170, 0) if ok_face else (0, 0, 220))
                 cv2.imshow(win, frame)
                 if cv2.waitKey(1) & 0xFF == 27 or window_closed(win):
                     break

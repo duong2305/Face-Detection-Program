@@ -45,7 +45,8 @@ def expand_image_paths(paths) -> list[Path]:
     return out
 
 
-def open_camera(index=config.CAMERA_INDEX) -> cv2.VideoCapture:
+def open_camera(index: int | None = None) -> cv2.VideoCapture:
+    index = config.CAMERA_INDEX if index is None else index
     # DirectShow opens much faster than the default MSMF backend on Windows.
     backends = [cv2.CAP_DSHOW, cv2.CAP_ANY] if sys.platform == "win32" else [cv2.CAP_ANY]
     for backend in backends:
@@ -56,6 +57,14 @@ def open_camera(index=config.CAMERA_INDEX) -> cv2.VideoCapture:
             return cap
         cap.release()
     raise RuntimeError(f"Could not open camera #{index}. Is it in use or blocked by privacy settings?")
+
+
+def read_frame(cap: cv2.VideoCapture):
+    """Read one frame, mirrored if the MIRROR_CAMERA setting is on."""
+    ok, frame = cap.read()
+    if ok and config.MIRROR_CAMERA:
+        frame = cv2.flip(frame, 1)
+    return ok, frame
 
 
 def window_closed(name: str) -> bool:
